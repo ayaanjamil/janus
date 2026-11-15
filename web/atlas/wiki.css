@@ -1,0 +1,29 @@
+/* The atlas in Wikipedia's colours and type (Codex tokens), for the demo site's Atlas page. Loaded after the atlas's own styles. */
+html:root:not([data-theme="dark"]), html:root[data-theme="light"] {
+  --bg: #fff; --panel: #f8f9fa; --line: #c8ccd1; --fg: #202122; --muted: #54595d; --faint: #eaecf0;
+  --fact: #bf3c2c; --framing: #a66200; --accent: #36c;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) {
+  --bg: #101418; --panel: #20262c; --line: #54595d; --fg: #eaecf0; --muted: #a2a9b1; --faint: #303840;
+  --fact: #fd7865; --framing: #f0bc5e; --accent: #88a3e8; color-scheme: dark; } }
+header { padding-block: 8px; background: var(--panel); }
+h1 { font: normal 17px/1.3 "Linux Libertine", Georgia, Times, serif; }
+nav, .seg, select, .chip, .tip, pre.sql { border-radius: 2px; }
+nav button, .seg button { border-radius: 2px; }
+nav button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--bg); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+.tip { box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+aside h2 { font: normal 20px/1.3 "Linux Libertine", Georgia, Times, serif; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.big b { font-family: "Linux Libertine", Georgia, Times, serif; font-weight: normal; font-size: 30px; }
+.live.on i { background: #14866d; }
+/* embedded: the page around it carries the title, lens tabs, live status and totals */
+header h1, header nav, header .stats, header .live { display: none; }
+header { gap: 8px; padding-block: 6px; }
+
+/* phones: the language legend is one swipeable row instead of four lines over the map */
+@media (max-width: 640px) {
+  .legend { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 24px); left: 12px; top: 8px; padding-bottom: 4px; scrollbar-width: none; }
+  .legend::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+}

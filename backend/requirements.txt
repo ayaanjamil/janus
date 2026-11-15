@@ -1,0 +1,10 @@
+# Gateway (xl/) for local runs: uvicorn xl.app:app --port 8787
+fastapi
+uvicorn
+httpx[http2]
+selectolax
+pymysql
+numpy
+certifi
+# Deploys to Modal (modal_app.py, embed_app.py, layout_app.py)
+modal

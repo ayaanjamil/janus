@@ -1,0 +1,594 @@
+<title>xlang atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one full-height stage; thin top bar with three lenses; a detail sheet slides over the right edge. */
+:root {
+  --bg: #0d1016; --panel: #141922; --line: #232a36; --fg: #e6e9ef; --muted: #7d8696; --faint: #2e3644;
+  --fact: #ff5a52; --framing: #ffad33; --accent: #8fb3ff;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #151a22; --muted: #6b7382; --faint: #d5d9e1;
+  --fact: #e0352d; --framing: #d98200; --accent: #2f5fd0; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f6f7f9; --panel: #ffffff; --line: #e1e4ea; --fg: #151a22; --muted: #6b7382; --faint: #d5d9e1;
+  --fact: #e0352d; --framing: #d98200; --accent: #2f5fd0; color-scheme: light; }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); overflow: hidden;
+  display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; }
+header { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--muted); font-weight: 400; }
+nav { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+nav button { font: 500 13px var(--sans); color: var(--muted); background: none; border: 0; border-radius: 6px;
+  padding: 5px 12px; cursor: pointer; }
+nav button[aria-pressed="true"] { background: var(--faint); color: var(--fg); }
+nav button:focus-visible, select:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+select { font: 13px var(--sans); color: var(--fg); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 8px; max-width: 220px; }
+.stats { margin-left: auto; font: 12px var(--mono); color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+.stats b { color: var(--fg); font-weight: 500; }
+.live { font: 12px var(--mono); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.live a { color: var(--accent); text-decoration: none; }
+.live i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.live.on i { background: #3ccf7a; box-shadow: 0 0 0 0 rgb(60 207 122 / .6); animation: beat 2s infinite; }
+@keyframes beat { 70% { box-shadow: 0 0 0 7px rgb(60 207 122 / 0); } 100% { box-shadow: 0 0 0 0 rgb(60 207 122 / 0); } }
+main { position: relative; flex: 1; min-height: 0; }
+.view { position: absolute; inset: 0; }
+canvas, svg.stage { display: block; width: 100%; height: 100%; }
+.caption { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 14px; max-width: 460px;
+  font-size: 12.5px; color: var(--muted); pointer-events: none; }
+.caption code { font: 11.5px var(--mono); color: var(--fg); }
+.legend { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 12px; display: flex; flex-wrap: wrap;
+  gap: 6px; max-width: min(520px, calc(100% - 32px)); }
+.chip { font: 500 11.5px var(--mono); display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.chip[aria-pressed="false"] { opacity: .38; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; max-width: 320px; font-size: 12.5px; box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
+.tip .m { font: 11px var(--mono); color: var(--muted); display: block; margin-bottom: 3px; }
+
+aside { position: absolute; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--panel);
+  border-left: 1px solid var(--line); overflow-y: auto; padding: 18px 20px 28px;
+  padding-right: max(20px, env(safe-area-inset-right, 0px)); transform: translateX(100%); transition: transform .22s ease; }
+aside.open { transform: none; }
+aside { z-index: 3; }
+aside .x { position: sticky; top: 0; float: right; background: var(--faint); color: var(--fg); border: 0; border-radius: 6px;
+  font: 13px var(--mono); padding: 3px 9px; cursor: pointer; }
+aside h2 { font-size: 16px; font-weight: 600; margin: 4px 0 4px; text-wrap: balance; }
+.eyebrow { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.kind { display: inline-block; font: 500 10.5px var(--mono); text-transform: uppercase; letter-spacing: .06em;
+  padding: 1px 6px; border-radius: 4px; color: var(--bg); }
+.pos { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 4px; }
+.pos .val { font: 500 18px var(--mono); }
+.pos q { color: var(--muted); font-style: italic; quotes: "“" "”"; }
+.pos a, .nb a { color: var(--accent); font-size: 12px; text-decoration: none; }
+.nb { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 2px; cursor: pointer; }
+.nb:hover .t { color: var(--fg); }
+.nb .t { color: var(--muted); font-size: 13px; }
+.sim { font: 11px var(--mono); color: var(--muted); }
+.body { font-size: 14px; margin: 10px 0 16px; }
+
+/* time lens */
+.readout { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 16px; display: grid; gap: 10px; }
+.big { display: flex; gap: 28px; flex-wrap: wrap; }
+.big div { display: grid; }
+.big b { font: 500 28px var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.big span { font-size: 12px; color: var(--muted); }
+pre.sql { margin: 0; font: 12px var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; max-width: min(560px, calc(100vw - 32px)); }
+pre.sql em { color: var(--accent); font-style: normal; }
+svg text { fill: var(--muted); font: 11px var(--mono); }
+.edits { font-size: 12.5px; color: var(--muted); display: grid; gap: 2px; }
+.edits b { color: var(--fg); font-weight: 500; }
+/* disagreements: theme × edition-pair grid */
+.seg { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 12px; z-index: 2; display: flex; gap: 2px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.seg button { font: 500 12px var(--sans); color: var(--muted); background: none; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--faint); color: var(--fg); }
+.gridwrap { position: absolute; inset: 0; overflow: auto; padding: 56px max(16px, env(safe-area-inset-right, 0px)) 60px max(16px, env(safe-area-inset-left, 0px)); }
+.gridwrap h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 0 0 10px; }
+table.mx { border-collapse: separate; border-spacing: 3px; font: 12px var(--mono); }
+table.mx th { font-weight: 500; color: var(--muted); padding: 4px 6px; white-space: nowrap; text-align: left; }
+table.mx thead th { position: sticky; top: -56px; background: var(--bg); text-align: center; }
+table.mx thead th i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+table.mx th.row { position: sticky; left: -16px; background: var(--bg); color: var(--fg); text-transform: capitalize; cursor: pointer; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+table.mx th.row small { color: var(--muted); text-transform: none; margin-left: 6px; }
+table.mx td { min-width: 46px; height: 30px; text-align: center; border-radius: 5px; font-variant-numeric: tabular-nums; cursor: pointer; }
+table.mx td.na { color: var(--faint); cursor: default; }
+table.mx td.z { color: var(--muted); background: var(--panel); cursor: default; }
+table.mx td:not(.na):not(.z):hover, table.mx th.row:hover { outline: 1.5px solid var(--accent); }
+table.mx td.tot { font-weight: 500; }
+.note { font-size: 12px; color: var(--muted); margin-top: 12px; max-width: 640px; }
+.flist .nb .v { font: 12px var(--mono); color: var(--fg); }
+@media (max-width: 640px) { .stats, .live span { display: none; } .caption { display: none; } .big b { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { aside { transition: none; } .live.on i { animation: none; } }
+</style>
+
+<header>
+  <h1>xlang atlas <span id="sub">· MariaDB Cloud</span></h1>
+  <nav aria-label="Lens">
+    <button id="tab-vectors" data-v="vectors" aria-pressed="true">Vectors</button>
+    <button id="tab-disagree" data-v="disagree" aria-pressed="false">Disagreements</button>
+    <button id="tab-time" data-v="time" aria-pressed="false">Time</button>
+  </nav>
+  <select id="theme" aria-label="Theme"><option value="">All themes</option></select>
+  <select id="article" aria-label="Article"><option value="-1">All articles</option></select>
+  <div class="stats" id="stats"></div>
+  <span class="live" id="live"></span>
+</header>
+<main>
+  <section class="view" id="v-vectors">
+    <canvas id="cv"></canvas>
+    <div class="legend" id="legend"></div>
+    <div class="caption">Each dot is a paragraph in <code>xl_para</code> (bge-m3, 1024-d, projected to 2D); the same claim
+      lands in the same place in any language. Lines are disagreements; rings are new in the last 30 min.</div>
+  </section>
+  <section class="view" id="v-disagree" hidden>
+    <div class="seg" role="group" aria-label="Disagreement view"><button data-m="graph" aria-pressed="true">Graph</button><button data-m="grid" aria-pressed="false">Themes × editions</button></div>
+    <svg class="stage" id="graph"></svg>
+    <div class="gridwrap" id="mx" hidden></div>
+    <div class="caption" id="gcap">Editions and the findings in <code>xl_finding</code> that link them
+      (<span style="color:var(--fact)">fact</span> / <span style="color:var(--framing)">framing</span>).</div>
+  </section>
+  <section class="view" id="v-time" hidden>
+    <svg class="stage" id="timeline"></svg>
+    <div class="readout">
+      <div class="big" id="big"></div>
+      <pre class="sql" id="sql"></pre>
+      <div class="edits" id="edits"></div>
+    </div>
+  </section>
+  <div class="tip" id="tip" hidden></div>
+  <aside id="sheet" aria-live="polite"><button class="x" id="close" aria-label="Close">esc</button><div id="sheet-body"></div></aside>
+</main>
+
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+let X, A = [], P = [], F = [], fByP = new Map(), Hs = [], T0 = 0, T1 = 0, tNow = 0, artQid = null;
+const LIVE = !!window.XL_LIVE, API = window.XL_API || "atlas/", GATEWAY = "https://janus.ayaanjamil.com/atlas/";
+const LC = { en: "#4f7df3", fi: "#19b3a6", sv: "#7cc144", ru: "#a35cf0", de: "#d8b13a", fr: "#e2559c", uk: "#39a9e8",
+  es: "#f28e2b", ar: "#2ca58d", zh: "#d0453b", tr: "#8f9bff", fa: "#b5895b", pl: "#c06cc4" };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const langColor = l => LC[l] || css("--muted");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+let art = -1, view = "vectors", theme = "", dmode = "graph";
+// what the Theme and Article menus select: one article, else every article of the theme, else everything
+const inScope = a => art >= 0 ? a === art : !theme || (A[a]?.theme || "other") === theme;
+const narrowed = () => art >= 0 || !!theme;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const langsOn = new Set(Object.keys(LC).concat(["other"]));
+const langKey = l => LC[l] ? l : "other";
+
+
+// ---------- sheet
+const sheet = $("sheet");
+function openSheet(html) { shownPara = -1; $("sheet-body").innerHTML = html; sheet.classList.add("open"); sheet.scrollTop = 0; }
+let shownPara = -1;
+// paragraph text, cut to n characters; the live atlas fills points[i][5] after the map has drawn
+const ptext = (p, n) => p[5] == null ? '<i style="color:var(--muted)">loading text…</i>'
+  : esc(n ? p[5].slice(0, n) : p[5]) + (n || p[5].length >= 280 ? "…" : "");
+function closeSheet() { sheet.classList.remove("open"); pinned = -1; drawV(); }
+$("close").onclick = closeSheet;
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+function wpLink(a, lang, quote) {
+  const t = A[a]?.editions[lang]?.title; if (!t) return "";
+  const frag = quote ? "#:~:text=" + encodeURIComponent(quote.split(/\s+/).slice(0, 8).join(" ")) : "";
+  return `<a href="https://${lang}.wikipedia.org/wiki/${encodeURIComponent(t.replace(/ /g, "_"))}${frag}" target="_blank" rel="noopener">open on ${lang}.wikipedia ↗</a>`;
+}
+function showFinding(f) {
+  const col = f.kind === "fact" ? "var(--fact)" : "var(--framing)";
+  openSheet(`<div class="eyebrow">${esc(A[f.a]?.name)}</div><h2>${esc(f.what)}</h2>
+    <span class="kind" style="background:${col}">${f.kind}</span>
+    ${f.favours ? `<p class="body"><b>Leans:</b> ${esc(f.favours)}<br><span style="color:var(--muted)">${esc(f.why)}</span></p>` : '<div style="height:10px"></div>'}
+    ${f.pos.map(p => `<div class="pos"><span class="eyebrow" style="color:${langColor(p.lang)}">${p.lang} · ${esc(p.section)}</span>
+      ${p.value ? `<span class="val">${esc(p.value)}</span>` : ""}<q>${esc(p.quote)}</q>${wpLink(f.a, p.lang, p.quote)}</div>`).join("")}`);
+}
+function showPara(i) {
+  const p = P[i], fs = fByP.get(i) || [];
+  openSheet(`<div class="eyebrow" style="color:${langColor(p[2])}">${p[2]} · ${esc(A[p[3]]?.name)}${p[4] ? " · " + esc(p[4]) : ""}</div>
+    <p class="body">${ptext(p)}</p>
+    ${fs.length ? `<div class="eyebrow">In ${fs.length} finding${fs.length > 1 ? "s" : ""}</div>` + fs.map(f =>
+      `<div class="nb" data-f="${f.id}"><span class="t" style="color:${f.kind === "fact" ? "var(--fact)" : "var(--framing)"}">${esc(f.what)}</span></div>`).join("") : ""}
+    <div class="eyebrow" style="margin-top:14px">Nearest in other languages</div>
+    ${p[6].map(([j, s]) => `<div class="nb" data-p="${j}"><span class="sim">${P[j][2]} · cosine ${s.toFixed(3)} · ${esc(A[P[j][3]]?.name)}</span>
+      <span class="t">${ptext(P[j], 180)}</span></div>`).join("")}
+    <p class="sim" style="margin-top:12px">Same as <code>ORDER BY VEC_DISTANCE_COSINE(emb, ?)</code> over <code>xl_para</code>, other languages only.</p>`);
+  shownPara = i;
+  $("sheet-body").querySelectorAll("[data-p]").forEach(el => el.onclick = () => { pinned = +el.dataset.p; focusPoint(pinned); showPara(pinned); });
+  $("sheet-body").querySelectorAll("[data-f]").forEach(el => el.onclick = () => showFinding(F.find(f => f.id === el.dataset.f)));
+}
+
+// ---------- vectors (canvas)
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W, H, dpr, tr = d3.zoomIdentity, hover = -1, pinned = -1;
+const pad = 40;
+const sx = x => pad + x * (W - 2 * pad), sy = y => pad + 30 + y * (H - 2 * pad - 30);
+function sizeV() { dpr = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; drawV(); }
+const visible = p => langsOn.has(langKey(p[2]));
+function drawV() {
+  if (!W) return;
+  const fg = css("--fg"), muted = css("--muted");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.save(); ctx.translate(tr.x, tr.y); ctx.scale(tr.k, tr.k);
+  const r = 1.7 / Math.sqrt(tr.k);
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i]; if (!visible(p)) continue;
+    const on = inScope(p[3]);
+    ctx.globalAlpha = on ? (narrowed() ? 0.9 : 0.55) : 0.06;
+    ctx.fillStyle = langColor(p[2]);
+    ctx.fillRect(sx(p[0]) - r, sy(p[1]) - r, r * 2, r * 2);
+  }
+  // arrived in the last 30 minutes (placed by the gateway from a MariaDB vector search)
+  const fresh = Date.now() / 1000 - 1800;
+  ctx.globalAlpha = 0.9; ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1 / tr.k;
+  for (const p of P) if (p[8] > fresh && visible(p) && inScope(p[3])) {
+    ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), 4 / tr.k, 0, 7); ctx.stroke(); }
+  // disagreements
+  ctx.lineWidth = 1 / tr.k;
+  for (const f of F) {
+    if (!inScope(f.a)) continue;
+    const pts = f.pos.filter(q => q.p >= 0 && visible(P[q.p]));
+    if (pts.length < 2) continue;
+    ctx.strokeStyle = f.kind === "fact" ? css("--fact") : css("--framing");
+    ctx.globalAlpha = narrowed() ? 0.8 : 0.35;
+    ctx.beginPath();
+    for (let k = 1; k < pts.length; k++) { const a = P[pts[0].p], b = P[pts[k].p];
+      ctx.moveTo(sx(a[0]), sy(a[1])); ctx.lineTo(sx(b[0]), sy(b[1])); }
+    ctx.stroke();
+  }
+  // neighbours of hovered / pinned
+  for (const i of [pinned, hover]) {
+    if (i < 0) continue;
+    const p = P[i];
+    ctx.globalAlpha = 1; ctx.strokeStyle = fg; ctx.lineWidth = 1.2 / tr.k;
+    for (const [j, s] of p[6]) { const q = P[j];
+      ctx.globalAlpha = 0.25 + (s - 0.5) * 1.5;
+      ctx.beginPath(); ctx.moveTo(sx(p[0]), sy(p[1])); ctx.lineTo(sx(q[0]), sy(q[1])); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = langColor(q[2]);
+      ctx.beginPath(); ctx.arc(sx(q[0]), sy(q[1]), 3.5 / tr.k, 0, 7); ctx.fill(); }
+    ctx.fillStyle = langColor(p[2]); ctx.strokeStyle = fg; ctx.lineWidth = 1.5 / tr.k;
+    ctx.beginPath(); ctx.arc(sx(p[0]), sy(p[1]), 5 / tr.k, 0, 7); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+// grid for hit testing (data space)
+const G = 80; let grid = [];
+function nearest(mx, my) {
+  const [x, y] = tr.invert([mx, my]);
+  const dx = (x - pad) / (W - 2 * pad), dy = (y - pad - 30) / (H - 2 * pad - 30);
+  const gx = dx * G | 0, gy = dy * G | 0; let best = -1, bd = (9 / tr.k) ** 2;
+  for (let a = gx - 2; a <= gx + 2; a++) for (let b = gy - 2; b <= gy + 2; b++) {
+    if (a < 0 || b < 0 || a >= G || b >= G) continue;
+    for (const i of grid[a + b * G]) { const p = P[i]; if (!visible(p) || !inScope(p[3])) continue;
+      const d = (sx(p[0]) - x) ** 2 + (sy(p[1]) - y) ** 2; if (d < bd) { bd = d; best = i; } }
+  }
+  return best;
+}
+const tip = $("tip");
+cv.addEventListener("mousemove", e => {
+  const i = nearest(e.offsetX, e.offsetY);
+  if (i !== hover) { hover = i; drawV(); }
+  if (i < 0) { tip.hidden = true; cv.style.cursor = "grab"; return; }
+  cv.style.cursor = "pointer";
+  const p = P[i];
+  tip.innerHTML = `<span class="m">${p[2]} · ${esc(A[p[3]]?.name)}</span>${ptext(p, 160)}`;
+  tip.hidden = false;
+  tip.style.left = Math.min(e.offsetX + 14, W - 330) + "px"; tip.style.top = (e.offsetY + 14) + "px";
+});
+cv.addEventListener("mouseleave", () => { hover = -1; tip.hidden = true; drawV(); });
+cv.addEventListener("click", e => { const i = nearest(e.offsetX, e.offsetY); if (i >= 0) { pinned = i; showPara(i); drawV(); } });
+const zoom = d3.zoom().scaleExtent([0.6, 40]).on("zoom", e => { tr = e.transform; tip.hidden = true; drawV(); });
+d3.select(cv).call(zoom).on("dblclick.zoom", null);
+function focusPoint(i) {
+  const p = P[i], k = Math.max(tr.k, 4);
+  d3.select(cv).transition().duration(600).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - 60 - sx(p[0]) * k, H / 2 - sy(p[1]) * k).scale(k));
+}
+function fitArticle() {
+  if (!narrowed()) { d3.select(cv).transition().duration(500).call(zoom.transform, d3.zoomIdentity); return; }
+  const ps = P.filter(p => inScope(p[3])); if (!ps.length) return;
+  const xs = ps.map(p => sx(p[0])), ys = ps.map(p => sy(p[1]));
+  const [x0, x1, y0, y1] = [d3.quantile(xs.sort(d3.ascending), .03), d3.quantile(xs, .97), d3.quantile(ys.sort(d3.ascending), .03), d3.quantile(ys, .97)];
+  const k = Math.min(12, 0.8 * Math.min(W / (x1 - x0), H / (y1 - y0)));
+  d3.select(cv).transition().duration(600).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k));
+}
+// legend
+
+
+// ---------- disagreements (force graph)
+let sim;
+function drawG() {
+  const svg = d3.select("#graph"); svg.selectAll("*").remove();
+  const w = svg.node().clientWidth, h = svg.node().clientHeight;
+  const fs = F.filter(f => inScope(f.a));
+  const deg = d3.rollup(fs.flatMap(f => [...new Set(f.pos.map(p => p.lang))]), v => v.length, d => d);
+  const L = [...deg.keys()].map(l => ({ id: "L" + l, lang: l, n: deg.get(l), big: true }));
+  const D = fs.map(f => ({ id: "F" + f.id, f }));
+  const links = fs.flatMap(f => [...new Set(f.pos.map(p => p.lang))].map(l => ({ source: "F" + f.id, target: "L" + l, f })));
+  const nodes = L.concat(D);
+  const rad = d => d.big ? 10 + Math.sqrt(d.n) * 3.2 : 3.6;
+  const g = svg.append("g");
+  svg.call(d3.zoom().scaleExtent([0.3, 6]).on("zoom", e => g.attr("transform", e.transform)));
+  const link = g.append("g").attr("stroke-opacity", 0.22).selectAll("line").data(links).join("line")
+    .attr("stroke", d => d.f.kind === "fact" ? css("--fact") : css("--framing")).attr("stroke-width", 0.8);
+  const node = g.append("g").selectAll("g").data(nodes).join("g").style("cursor", "pointer");
+  node.append("circle").attr("r", rad)
+    .attr("fill", d => d.big ? css("--panel") : d.f.kind === "fact" ? css("--fact") : css("--framing"))
+    .attr("stroke", d => d.big ? langColor(d.lang) : "none").attr("stroke-width", 2);
+  node.filter(d => d.big).append("text").text(d => d.lang).attr("text-anchor", "middle").attr("dy", "0.35em")
+    .style("fill", d => langColor(d.lang)).style("font-size", d => Math.min(15, 9 + Math.sqrt(d.n)) + "px").style("font-weight", 500);
+  node.filter(d => d.big).append("text").text(d => d.n).attr("text-anchor", "middle").attr("dy", d => rad(d) + 13).style("font-size", "10px");
+  const tipAt = (e, html) => { const r = svg.node().getBoundingClientRect(); tip.innerHTML = html; tip.hidden = false;
+    tip.style.left = Math.min(e.clientX - r.left + 14, w - 330) + "px"; tip.style.top = (e.clientY - r.top + 14) + "px"; };
+  node.on("mouseenter", (e, d) => {
+    const near = new Set(links.filter(l => l.source === d || l.target === d).flatMap(l => [l.source.id, l.target.id]));
+    node.style("opacity", n => near.has(n.id) || n === d ? 1 : 0.15);
+    link.attr("stroke-opacity", l => l.source === d || l.target === d ? 0.8 : 0.04);
+    tipAt(e, d.big ? `<span class="m">${d.lang}.wikipedia</span>${d.n} findings involve this edition`
+      : `<span class="m">${d.f.kind} · ${esc(A[d.f.a]?.name)} · ${d.f.pos.map(p => p.lang).join(" vs ")}</span>${esc(d.f.what)}`);
+  }).on("mouseleave", () => { node.style("opacity", 1); link.attr("stroke-opacity", 0.22); tip.hidden = true; })
+    .on("click", (e, d) => { if (!d.big) showFinding(d.f); });
+  node.call(d3.drag().on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.2).restart(); d.fx = d.x; d.fy = d.y; })
+    .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; }).on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = d.fy = null; }));
+  sim?.stop();
+  sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(l => 34 + l.target.n * 0.4).strength(0.5))
+    .force("charge", d3.forceManyBody().strength(d => d.big ? -420 : -14))
+    .force("collide", d3.forceCollide(d => rad(d) + (d.big ? 8 : 1)))
+    .force("x", d3.forceX(w / 2).strength(0.05)).force("y", d3.forceY(h / 2).strength(0.07))
+    .on("tick", () => {
+      link.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+      node.attr("transform", d => `translate(${d.x},${d.y})`);
+    });
+}
+
+// ---------- disagreements (theme × edition-pair grid)
+const LORD = ["en", "ru", "de", "fr", "es", "zh", "ar", "fa", "tr", "pl", "fi", "sv", "uk"];
+const lrank = l => { const i = LORD.indexOf(l); return i < 0 ? 99 : i; };
+const pairKey = (a, b) => (lrank(a) - lrank(b) || a.localeCompare(b)) < 0 ? a + "–" + b : b + "–" + a;
+let M = null;  // rows and pairs of the grid on screen, for clicks
+function drawM() {
+  const el = $("mx");
+  // rows: one per theme, or (with a theme or article chosen) one per article
+  const byTheme = !narrowed();
+  const rowOf = a => byTheme ? (A[a]?.theme || "other") : a;
+  const rows = new Map(), tot = new Map();
+  A.forEach((x, a) => { if (!inScope(a)) return; const k = rowOf(a);
+    if (!rows.has(k)) rows.set(k, { k, label: byTheme ? k : x.name, arts: [], cells: new Map(), n: 0, facts: 0 });
+    rows.get(k).arts.push(a); });
+  for (const f of F) {
+    const r = inScope(f.a) && rows.get(rowOf(f.a)); if (!r) continue;
+    r.n++; if (f.kind === "fact") r.facts++;
+    const ls = [...new Set(f.pos.map(p => p.lang))];
+    for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
+      const k = pairKey(ls[i], ls[j]); (r.cells.get(k) || r.cells.set(k, []).get(k)).push(f); tot.set(k, (tot.get(k) || 0) + 1); }
+  }
+  const R = [...rows.values()].filter(r => r.n).sort((a, b) => (a.k === "other") - (b.k === "other") || b.n - a.n);
+  // columns: each row's own top pairs first (so every theme shows its editions), then the busiest pairs overall
+  const pick = new Set(R.filter(r => r.k !== "other").flatMap(r => [...r.cells.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, byTheme ? 5 : 3).map(e => e[0])));
+  for (const [k] of [...tot.entries()].sort((a, b) => b[1] - a[1])) { if (pick.size >= 20) break; pick.add(k); }
+  const pairs = [...pick].sort((a, b) => tot.get(b) - tot.get(a));
+  const compared = (r, k) => { const [x, y] = k.split("–"); return r.arts.some(a => A[a].editions[x] && A[a].editions[y]); };
+  const max = d3.max(R, r => d3.max(pairs, k => r.cells.get(k)?.length || 0)) || 1;
+  const cell = n => `background:color-mix(in oklab, var(--fact) ${Math.round(14 + 72 * Math.sqrt(n / max))}%, var(--panel));${n / max > .4 ? "color:#fff" : ""}`;
+  M = { R, pairs };
+  const head = byTheme ? "Findings per theme and pair of editions" : `${esc(art >= 0 ? A[art].name : cap(theme))}: findings per article and pair of editions`;
+  el.innerHTML = !R.length ? `<h3>No findings here yet.</h3>` : `<h3>${head}</h3>
+    <table class="mx"><thead><tr><th></th><th>all</th>${pairs.map(k => `<th>${k.split("–").map(l => `<i style="background:${langColor(l)}"></i>${l}`).join(" ")}</th>`).join("")}</tr></thead>
+    <tbody>${R.map((r, i) => `<tr><th class="row" data-r="${i}" title="${byTheme ? "Show this theme" : "Show this article"}">${esc(r.label)}<small>${r.arts.length > 1 ? r.arts.length + " articles" : ""}</small></th>
+      <td class="tot" data-r="${i}" data-k="" style="${cell(Math.min(max, r.n / 3))}" title="${r.facts} fact, ${r.n - r.facts} framing">${r.n}</td>
+      ${pairs.map(k => { const n = r.cells.get(k)?.length || 0;
+        return n ? `<td data-r="${i}" data-k="${k}" style="${cell(n)}" title="${k.replace("–", " vs ")}: ${n} findings">${n}</td>`
+          : compared(r, k) ? `<td class="z" title="compared, no disagreement found">0</td>` : `<td class="na" title="not compared">·</td>`; }).join("")}</tr>`).join("")}
+    </tbody></table>
+    <p class="note">Each cell counts the open findings in <code>xl_finding</code> where both editions take part; a finding between three editions
+      counts for each of its pairs. <b>0</b>: compared, no disagreement; <b>·</b>: these editions were not compared for this row.
+      Themes come from <code>xl_theme</code>. ${pairs.length < tot.size ? `Showing the ${pairs.length} pairs with the most findings of ${tot.size}.` : ""}</p>`;
+  el.querySelectorAll("th.row").forEach(th => th.onclick = () => {
+    const r = M.R[+th.dataset.r];
+    if (byTheme) { theme = r.k; $("theme").value = theme; fillArticles(); } else { art = r.arts[0]; artQid = A[art].qid; $("article").value = art; }
+    drawM(); });
+  el.querySelectorAll("td[data-r]").forEach(td => td.onclick = () => showCell(M.R[+td.dataset.r], td.dataset.k));
+}
+function showCell(r, k) {
+  const [x, y] = k ? k.split("–") : [];
+  const fs = k ? r.cells.get(k) : F.filter(f => inScope(f.a) && r.arts.includes(f.a));
+  const val = (f, l) => { const p = f.pos.find(q => q.lang === l); return p ? esc(p.value || p.quote?.slice(0, 90)) : ""; };
+  openSheet(`<div class="eyebrow">${esc(cap(r.label))}</div><h2>${k ? `${x} vs ${y}` : "All findings"}</h2>
+    <p class="sim">${fs.filter(f => f.kind === "fact").length} fact · ${fs.filter(f => f.kind !== "fact").length} framing</p>
+    <div class="flist">${fs.map(f => `<div class="nb" data-f="${f.id}"><span class="sim">${f.kind} · ${esc(A[f.a]?.name)}</span>
+      <span class="t" style="color:${f.kind === "fact" ? "var(--fact)" : "var(--framing)"}">${esc(f.what)}</span>
+      ${k && f.kind === "fact" ? `<span class="v"><span style="color:${langColor(x)}">${x}</span> ${val(f, x)} · <span style="color:${langColor(y)}">${y}</span> ${val(f, y)}</span>` : ""}</div>`).join("")}</div>`);
+  $("sheet-body").querySelectorAll("[data-f]").forEach(el => el.onclick = () => showFinding(F.find(f => f.id === el.dataset.f)));
+}
+
+// ---------- time (system versioning)
+const fmt = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const iso = t => { const d = new Date(t * 1000), z = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+function asOf(t) {
+  let para = 0, find = 0, ver = 0, pages = 0;
+  for (const [ts, e] of Hs) { if (ts > t) break; para += (e.para_in || 0) - (e.para_out || 0);
+    find += (e.find_in || 0) - (e.find_out || 0); ver += e.verdict || 0; pages += (e.page_in || 0) - (e.page_out || 0); }
+  return { para, find, ver, pages };
+}
+function readout() {
+  const s = asOf(tNow);
+  $("big").innerHTML = [[s.pages, "edition rows"], [s.para, "paragraph rows"], [s.ver, "model verdicts"], [s.find, "open findings"]]
+    .map(([n, l]) => `<div><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join("");
+  $("sql").innerHTML = `SELECT COUNT(*) FROM xl_page_para\n  FOR SYSTEM_TIME AS OF <em>'${iso(tNow)}'</em>;  -- ${s.para.toLocaleString()}`;
+}
+function drawT() {
+  const svg = d3.select("#timeline"); svg.selectAll("*").remove();
+  const w = svg.node().clientWidth, h = svg.node().clientHeight;
+  const top = Math.max(230, h * 0.42), m = { l: Math.max(16, w * 0.04), r: Math.max(16, w * 0.04) };
+  const x = d3.scaleTime().domain([new Date((T0 - 240) * 1000), new Date((T1 + 240) * 1000)]).range([m.l, w - m.r]);
+  const lanes = [["para_in", "paragraph rows opened", css("--accent")], ["para_out", "rows closed by an edit", css("--fg")],
+                 ["verdict", "model verdicts cached", css("--muted")], ["find_in", "findings opened", css("--fact")]]
+    .concat(Hs.some(d => d[1].find_out) ? [["find_out", "findings resolved by an edit", css("--framing")]] : []);
+  const lh = Math.min(64, (h - top - 50) / lanes.length);
+  const yAxis = top + lanes.length * lh + 8;
+  svg.append("g").attr("transform", `translate(0,${yAxis})`).call(d3.axisBottom(x).ticks(Math.max(3, w / 110)).tickSize(4))
+    .call(g => g.select(".domain").attr("stroke", css("--line"))).call(g => g.selectAll("line").attr("stroke", css("--line")));
+  lanes.forEach(([k, label, col], i) => {
+    const y0 = top + i * lh, max = d3.max(Hs, d => d[1][k] || 0) || 1;
+    const hgt = d3.scaleSqrt().domain([0, max]).range([0, lh - 18]);
+    svg.append("line").attr("x1", m.l).attr("x2", w - m.r).attr("y1", y0 + lh - 4).attr("y2", y0 + lh - 4).attr("stroke", css("--line"));
+    svg.append("text").attr("x", m.l).attr("y", y0 + 10).text(label);
+    svg.append("g").selectAll("rect").data(Hs.filter(d => d[1][k])).join("rect")
+      .attr("x", d => x(new Date(d[0] * 1000)) - 1).attr("width", 2.4)
+      .attr("y", d => y0 + lh - 4 - hgt(d[1][k])).attr("height", d => hgt(d[1][k])).attr("fill", col).attr("rx", 1)
+      .append("title").text(d => `${fmt(d[0])} · ${d[1][k]} ${label}`);
+  });
+  const cursor = svg.append("g");
+  cursor.append("line").attr("y1", top - 14).attr("y2", yAxis).attr("stroke", css("--fg")).attr("stroke-width", 1.2);
+  const lbl = cursor.append("text").attr("y", top - 20).attr("text-anchor", "middle").style("fill", css("--fg"));
+  const place = () => { const px = x(new Date(tNow * 1000)); cursor.attr("transform", `translate(${px},0)`); lbl.text(fmt(tNow)); readout(); };
+  svg.append("rect").attr("x", m.l).attr("width", w - m.l - m.r).attr("y", top - 30).attr("height", yAxis - top + 30)
+    .attr("fill", "transparent").style("cursor", "ew-resize")
+    .call(d3.drag().on("start drag", e => { tNow = Math.max(T0, Math.min(T1 + 1, x.invert(e.x) / 1000)); place(); }))
+    .on("click", e => { tNow = Math.max(T0, Math.min(T1 + 1, x.invert(d3.pointer(e)[0]) / 1000)); place(); });
+  place();
+}
+
+// ---------- wiring
+function show(v) {
+  view = v; tip.hidden = true;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  ["vectors", "disagree", "time"].forEach(k => $("v-" + k).hidden = k !== v);
+  $("article").hidden = v === "time";
+  $("theme").hidden = v === "time";
+  if (v === "vectors") sizeV(); else if (v === "disagree") drawD(); else drawT();
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
+}
+function drawD() {
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === dmode));
+  $("graph").style.display = dmode === "graph" ? "" : "none"; $("gcap").hidden = dmode !== "graph"; $("mx").hidden = dmode !== "grid";
+  if (dmode === "graph") drawG(); else { sim?.stop(); drawM(); }
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { dmode = b.dataset.m; try { localStorage.setItem("xl-dmode", dmode); } catch (e) {} drawD(); });
+try { dmode = localStorage.getItem("xl-dmode") || dmode; } catch (e) {}
+function fillArticles() {
+  $("article").innerHTML = `<option value="-1">${theme ? "All " + esc(cap(theme)) + " articles" : "All articles"}</option>` + A.map((a, i) => [a, i])
+    .filter(([a]) => !theme || (a.theme || "other") === theme).sort((p, q) => p[0].name.localeCompare(q[0].name))
+    .map(([a, i]) => `<option value="${i}">${esc(a.name)}</option>`).join("");
+  if (art >= 0 && theme && (A[art].theme || "other") !== theme) { art = -1; artQid = null; }
+  $("article").value = art;
+}
+const redraw = () => { if (view === "vectors") { drawV(); fitArticle(); } else if (view === "disagree") drawD(); };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+$("article").onchange = e => { art = +e.target.value; artQid = A[art]?.qid ?? null; redraw(); };
+$("theme").onchange = e => { theme = e.target.value; art = -1; artQid = null; fillArticles(); redraw(); };
+addEventListener("resize", () => show(view));
+addEventListener("hashchange", () => { const v = location.hash.slice(1); if (["vectors", "disagree", "time"].includes(v)) show(v); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => show(view));
+new MutationObserver(() => show(view)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+function load(data) {
+  const first = !X, nF = F.length;
+  X = data; A = X.articles; P = X.points; F = X.findings;
+  fByP = new Map();
+  F.forEach(f => f.pos.forEach(p => { if (p.p >= 0) (fByP.get(p.p) || fByP.set(p.p, []).get(p.p)).push(f); }));
+  art = artQid ? A.findIndex(a => a.qid === artQid) : -1;
+  const ths = [...(X.themes || [])].concat(A.some(a => !a.theme) ? ["other"] : []);
+  if (theme && !ths.includes(theme)) theme = "";
+  $("theme").innerHTML = `<option value="">All themes</option>` + ths.map(t => `<option value="${esc(t)}">${esc(cap(t))} (${A.filter(a => (a.theme || "other") === t).length})</option>`).join("");
+  $("theme").value = theme; $("theme").hidden = !ths.length || view === "time";
+  fillArticles();
+  const langs = new Set(P.map(p => p[2]));
+  $("stats").innerHTML = `<span><b>${A.length}</b> articles</span><span><b>${P.length.toLocaleString()}</b> vectors</span>
+    <span><b>${langs.size}</b> languages</span><span><b>${F.length}</b> findings</span><span><b>${X.verdicts}</b> model verdicts</span>`;
+  grid = Array.from({ length: G * G }, () => []);
+  P.forEach((p, i) => grid[Math.max(0, Math.min(G - 1, p[0] * G | 0)) + Math.max(0, Math.min(G - 1, p[1] * G | 0)) * G].push(i));
+  const lcount = d3.rollup(P, v => v.length, p => langKey(p[2]));
+  $("legend").innerHTML = [...Object.keys(LC), "other"].map(l =>
+    `<button class="chip" aria-pressed="${langsOn.has(l)}" data-l="${l}"><i style="background:${l === "other" ? "var(--muted)" : LC[l]}"></i>${l} ${(lcount.get(l) || 0).toLocaleString()}</button>`).join("");
+  $("legend").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+    const l = b.dataset.l; langsOn.has(l) ? langsOn.delete(l) : langsOn.add(l);
+    b.setAttribute("aria-pressed", langsOn.has(l)); drawV(); });
+  Hs = X.history; T0 = Hs[0][0]; const atEnd = first || tNow >= T1; T1 = Hs[Hs.length - 1][0]; if (atEnd) tNow = T1 + 1;
+  const edits = A.flatMap(a => Object.entries(a.editions).filter(([, e]) => e.revs.length > 1)
+    .map(([l, e]) => { const r = [...e.revs].sort((p, q) => p.from - q.from);
+      return `<span><b>${l}:${esc(e.title)}</b> edited on Wikipedia between runs: rev ${r[0].rev} → ${r[r.length - 1].rev}, old rows closed at ${fmt(r[0].to)}</span>`; }));
+  $("edits").innerHTML = edits.join("") + `<span>Drag across the timeline to query the database as it was.</span>`;
+  hover = -1; if (pinned >= P.length) pinned = -1;
+  if (parent !== window) parent.postMessage({ xlAtlas: { articles: A.length, vectors: P.length, langs: langs.size, findings: F.length,
+    facts: F.filter(f => f.kind === "fact").length, verdicts: X.verdicts, generated: X.generated,
+    themes: ths.map(t => [t, A.filter(a => (a.theme || "other") === t).length, F.filter(f => (A[f.a]?.theme || "other") === t).length]) } }, location.origin);
+  if (first || view !== "disagree" || F.length !== nF) show(first && ["vectors", "disagree", "time"].includes(location.hash.slice(1)) ? location.hash.slice(1) : view);
+  status();
+}
+let lastSync = 0, placing = 0;
+function status() {
+  const el = $("live");
+  $("sub").textContent = LIVE ? "· MariaDB Cloud, live" : "· MariaDB Cloud snapshot";
+  if (!LIVE) { el.className = "live"; el.innerHTML = `<i></i><span>snapshot · ${new Date(X.generated * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · <a href="${GATEWAY}" target="_blank" rel="noopener">open live ↗</a></span>`; return; }
+  const ago = Math.round((Date.now() - lastSync) / 1000);
+  el.className = "live on";
+  el.innerHTML = `<i></i><span>live · synced ${ago < 5 ? "just now" : ago + " s ago"}${placing ? ` · placing ${placing} new paragraphs` : ""}</span>`;
+}
+// fetch JSON, reporting bytes as they arrive
+async function getJSON(url, onBytes) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(r.status);
+  if (!onBytes || !r.body) return r.json();
+  const rd = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(got); }
+  return JSON.parse(await new Blob(parts).text());
+}
+function loading(msg) {
+  if (X) return;
+  $("live").className = "live"; $("live").innerHTML = `<i></i><span>${msg}</span>`;
+  if (parent !== window) parent.postMessage({ xlAtlasLoading: msg }, location.origin);
+}
+async function pull(gen) {
+  if (gen == null) {
+    loading("connecting to MariaDB Cloud…");
+    try { gen = (await (await fetch(API + "version", { cache: "no-store" })).json()).gen; } catch { gen = undefined; }
+  }
+  const q = gen != null ? "?v=" + gen : "";
+  loading("reading the map from MariaDB Cloud…");
+  const data = await getJSON(API + "data.json" + q, b => loading(`loading the map… ${(b / 1e6).toFixed(1)} MB`));
+  lastSync = Date.now(); load(data);
+  if (data.points.some(p => p[5] == null)) pullTexts(data.gen).catch(() => {});
+}
+async function pullTexts(gen) {
+  const t = await getJSON(API + "texts.json?v=" + gen);
+  if (!X || X.gen !== t.gen || t.texts.length !== P.length) return;  // a newer map arrived meanwhile; it fetches its own
+  t.texts.forEach((s, i) => { P[i][5] = s; });
+  if (shownPara >= 0 && sheet.classList.contains("open")) showPara(shownPara);
+}
+// when embedded (the demo site's Atlas page), the page around it can switch lens, theme and disagreement view
+addEventListener("message", e => {
+  const m = e.origin === location.origin && e.data?.xlShow; if (!m || !X) return;
+  if (m.theme !== undefined) { theme = m.theme; art = -1; artQid = null; $("theme").value = theme; fillArticles(); }
+  if (m.mode) dmode = m.mode;
+  show(m.view || view);
+  if (m.theme !== undefined && view === "vectors") fitArticle();
+});
+if (LIVE) {
+  pull().catch(e => { $("live").innerHTML = `<i></i><span>could not load data (${esc(e.message)})</span>`; });
+  let busy = false;
+  setInterval(async () => {
+    if (document.hidden || busy || !X) return status();
+    busy = true;
+    try {  // the version check never touches the database; only a change triggers a re-read
+      const v = await (await fetch(API + "version", { cache: "no-store" })).json();
+      placing = v.placing?.left || 0;
+      if (v.gen !== X.gen) await pull(v.gen); else lastSync = Date.now();
+    } catch (e) { /* keep the last data; try again next tick */ }
+    busy = false; status();
+  }, 10000);
+} else load(window.XL);
+</script>

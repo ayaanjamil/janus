@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Janus options</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 14px/1.5 -apple-system, "Segoe UI", sans-serif; max-width: 520px; margin: 28px auto; padding: 0 16px; }
+  h1 { font: 400 22px Georgia, serif; }
+  label { display: block; margin: 16px 0 4px; font-weight: 600; }
+  input[type=text] { width: 100%; padding: 7px 8px; font: inherit; }
+  small { color: GrayText; }
+  button { margin-top: 18px; padding: 7px 14px; font: inherit; }
+</style>
+<h1>Janus</h1>
+<label for="backend">Backend URL</label>
+<input id="backend" type="text">
+<small>The Modal deployment, or http://localhost:8787 for development.</small>
+<label for="langs">Language editions always compared</label>
+<input id="langs" type="text">
+<small>Comma-separated Wikipedia language codes, at most 8.</small>
+<label for="extra">Most-referenced other editions</label>
+<input id="extra" type="number" min="0" max="5" style="width:5em;padding:7px 8px;font:inherit">
+<small>Also compare this many other editions (0–5): the ones with the most external links (≈ references), then the longest.</small>
+<label><input id="auto" type="checkbox"> Check automatically when an article opens</label>
+<small>Shows editions, coverage and already-known findings. The model comparison always runs only when you ask.</small>
+<br><button id="save">Save</button> <span id="ok"></span>
+<script src="options.js"></script>

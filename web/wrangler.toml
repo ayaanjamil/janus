@@ -1,0 +1,28 @@
+name = "xlang-lens"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+# Custom domain (ayaanjamil.com is a zone on this Cloudflare account); also served on xlang-lens.ayaanjamil.workers.dev
+routes = [{ pattern = "janus.ayaanjamil.com", custom_domain = true }]
+workers_dev = true
+
+# Static files (landing page, demo.css, the extension's scripts copied into public/ext by `npm run sync`)
+# are served before the Worker runs; everything else (Wikipedia proxy, /api) goes to the Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# BACKEND (the Modal gateway URL) is a secret, not a var: `npx wrangler secret put BACKEND` for production,
+# and BACKEND=... in .dev.vars (gitignored) for `npm run dev`.
+
+
+# Per-visitor rate limits on the backend (keyed by IP; Cloudflare allows periods of 10 or 60 s).
+# Model calls cost money: "Compare editions" (analyze=all) and "Check the sources" (/verify) are limited hardest.
+[[ratelimits]]
+name = "RL_MODEL"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "RL_API"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }

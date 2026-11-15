@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priority · Janus</title>
+<meta name="description" content="The Finnish Wikipedia articles that most need corrections, ranked by how much the language editions disagree, how many people read them, outdated claims, international reach and citations.">
+<link rel="icon" href="/janus.svg" type="image/svg+xml">
+<style>
+  /* same tokens and header as the Janus main page (public/index.html) */
+  :root {
+    --color-base: #202122; --color-subtle: #54595d; --color-link: #36c; --color-link-visited: #6a60b0;
+    --border: #a2a9b1; --border-subtle: #c8ccd1; --border-muted: #eaecf0;
+    --bg: #fff; --bg-chrome: #f8f9fa; --bg-neutral: #eaecf0;
+    --fact: #bf3c2c; --plus: #14866d;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Linux Libertine", "Georgia", "Times", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-base: #eaecf0; --color-subtle: #a2a9b1; --color-link: #88a3e8; --color-link-visited: #b8a0df;
+      --border: #72777d; --border-subtle: #54595d; --border-muted: #303840;
+      --bg: #101418; --bg-chrome: #20262c; --bg-neutral: #303840;
+      --fact: #fd7865; --plus: #4bc49b;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --color-base: #eaecf0; --color-subtle: #a2a9b1; --color-link: #88a3e8; --color-link-visited: #b8a0df;
+    --border: #72777d; --border-subtle: #54595d; --border-muted: #303840;
+    --bg: #101418; --bg-chrome: #20262c; --bg-neutral: #303840; --fact: #fd7865; --plus: #4bc49b; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--color-base); background: var(--bg); font: 16px/1.6 var(--font-sans); }
+  a { color: var(--color-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2 { font-family: var(--font-serif); font-weight: normal; line-height: 1.375; border-bottom: 1px solid var(--border); }
+
+  .site-header { max-width: 1240px; margin: auto; min-height: 80px; padding: 14px 24px; display: flex; align-items: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--color-base); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 44px; height: 44px; }
+  .brand strong { font: normal 28px/1.1 var(--font-serif); letter-spacing: 2px; display: block; }
+  .search { display: flex; flex: 1; max-width: 520px; margin-left: 12px; }
+  .search select, .search input, .search button { font: inherit; font-size: 14px; color: var(--color-base); }
+  .search select { border: 1px solid var(--border); border-right: 0; background: var(--bg-chrome); padding: 0 6px; border-radius: 2px 0 0 2px; }
+  .search input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--bg); padding: 7px 10px; }
+  .search input:focus { outline: 2px solid var(--color-link); outline-offset: -2px; }
+  .search button { border: 1px solid var(--border); border-left: 0; background: var(--bg-chrome); padding: 0 14px; font-weight: 700; cursor: pointer; border-radius: 0 2px 2px 0; }
+  .search button:hover { background: var(--bg-neutral); }
+  .hdr-links { margin-left: auto; font-size: 14px; display: flex; gap: 16px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 4px 24px 40px; }
+  .title-row h1 { font-size: 1.8em; margin: 0; padding-bottom: 3px; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; margin-bottom: 16px; }
+  .tabs a, .tabs span { display: inline-block; padding: 8px 0; }
+  .tabs .selected { color: var(--color-base); border-bottom: 2px solid var(--color-base); margin-bottom: -1px; }
+
+  .lead { max-width: 52em; margin: 0 0 10px; }
+  .factors { list-style: none; padding: 0; margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .factors li { border: 1px solid var(--border-muted); border-top: 3px solid var(--color-link); background: var(--bg-chrome); padding: 8px 12px 10px; font-size: 14px; color: var(--color-subtle); }
+  .factors b { display: block; color: var(--color-base); font-size: 15px; }
+  .formula { font-size: 14px; background: var(--bg-chrome); border: 1px solid var(--border-subtle); padding: 6px 10px; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+  .asof { font-size: 13px; color: var(--color-subtle); margin: 0 0 14px; }
+
+  .wrap { overflow-x: auto; max-width: 100%; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--bg-chrome); color: var(--color-base); }
+  th, td { border: 1px solid var(--border); padding: 4px 8px; }
+  th { background: var(--bg-neutral); text-align: center; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.title { min-width: 12em; }
+  .wp { font-size: 12px; margin-left: 6px; }
+  .badge { font-size: 12px; padding: 1px 6px; border: 1px solid var(--plus); color: var(--plus); border-radius: 2px; white-space: nowrap; }
+  td.chk { text-align: center; }
+  .more { margin: 12px 0; }
+  .more button { font: inherit; font-size: 14px; color: var(--color-base); background: var(--bg-chrome); border: 1px solid var(--border); border-radius: 2px; padding: 6px 14px; cursor: pointer; }
+  .more button:hover { background: var(--bg-neutral); }
+  .err { color: var(--fact); }
+
+  footer { max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; font-size: 13px; color: var(--color-subtle); border-top: 1px solid var(--border-subtle); }
+
+  @media (max-width: 860px) {
+    .site-header { flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+    .search { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+    .hdr-links { display: none; }
+    main, footer { padding-left: 16px; padding-right: 16px; }
+    .brand strong { font-size: 24px; }
+  }
+  /* phones: one card per article, numbers labelled */
+  @media (max-width: 640px) {
+    thead { display: none; }
+    table, tbody, tr { display: block; }
+    table { background: none; }
+    tr { border: 1px solid var(--border); background: var(--bg-chrome); margin: 0 0 8px; padding: 6px 10px; }
+    td { display: inline-block; border: none; padding: 1px 0; }
+    td.rank { margin-right: 6px; }
+    td.rank::after { content: "."; }
+    td.title { display: inline; }
+    td[data-label] { margin-right: 14px; text-align: left; }
+    td[data-label]::before { content: attr(data-label) " "; color: var(--color-subtle); font-size: 12px; }
+    td[data-label="Priority"] { display: block; }
+    td.chk:not(:has(span)) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Janus main page"><img src="/janus.svg" alt=""><span><strong>Janus</strong></span></a>
+  <form class="search" action="/go" method="get" role="search">
+    <select name="lang" aria-label="Edition">
+      <option value="fi">fi</option><option value="en">en</option><option value="sv">sv</option><option value="de">de</option>
+      <option value="fr">fr</option><option value="ru">ru</option><option value="es">es</option><option value="uk">uk</option>
+    </select>
+    <input name="q" type="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia">
+    <button type="submit">Search</button>
+  </form>
+  <nav class="hdr-links"><a href="/#how">How it works</a><a href="/atlas/">Atlas</a><a href="/priority/" aria-current="page">Priority</a><a href="/en/wiki/Winter_War">Try it</a></nav>
+</header>
+
+<main>
+  <div class="title-row"><h1>Priority</h1></div>
+  <div class="tabs"><a href="/">Main Page</a><a href="/atlas/">Atlas</a><span class="selected">Priority</span></div>
+
+  <p class="lead">These are the <b>Finnish Wikipedia</b> articles that most need corrections, in the order an editor
+    should look at them. Each one disagrees with its Swedish or English edition somewhere. Five factors decide the order:</p>
+  <ul class="factors">
+    <li><b>Disagreement</b>How much the Finnish, Swedish and English editions differ: each different fact counts 1, each difference in framing 0.5.</li>
+    <li><b>Readers</b>Views a month over the last 60 days. This one leads: ×2 at 1,000 views, ×3 at 10,000, and it is squared.</li>
+    <li><b>Outdated claims</b>Sentences still in today's article that describe something that has since changed. Each counts as two different facts.</li>
+    <li><b>International reach</b>How many language editions have the article: ×1 with 10 or fewer, up to ×2 with 100 or more.</li>
+    <li><b>Citations</b>Few <code>&lt;ref&gt;</code> citations push an article up a little: ×1.25 with none, ×1.02 with 100.</li>
+  </ul>
+  <p class="formula">Priority = √(disagreement + 2 × outdated claims) × readers² × reach × citations</p>
+  <p class="asof" id="asof">Loading…</p>
+
+  <div class="wrap">
+    <table>
+      <thead><tr>
+        <th>#</th><th>Article</th><th>Priority</th><th title="Different facts + 0.5 × framing differences">Disagreement</th>
+        <th>Outdated</th><th title="Average views per month, last 60 days">Views/mo</th>
+        <th title="Wikipedia language editions with this article">Languages</th><th>Citations</th>
+        <th title="An AI model checked the different facts against the article's cited sources">Sources</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="more" id="more" hidden><button type="button">Show all</button></p>
+</main>
+
+<footer>
+  <p>Article titles open in Janus, so you can see the disagreements beside the text; "edit" opens the article on fi.wikipedia.org.
+    Ranking from MariaDB: language disagreements, outdated-claim flags, citation counts and page views per article.</p>
+</footer>
+
+<script>
+  const tbody = document.getElementById("rows"), more = document.getElementById("more"), asof = document.getElementById("asof");
+  const n = (v) => (v == null ? "–" : Number(v).toLocaleString("en"));
+  const x = (f) => "Priority ×" + Number(f).toFixed(2);
+  const wiki = (t) => encodeURIComponent(t.replace(/ /g, "_"));
+  function cell(tr, text, cls, label, title) {
+    const td = tr.insertCell(); td.textContent = text;
+    if (cls) td.className = cls; if (label) td.dataset.label = label; if (title) td.title = title;
+    return td;
+  }
+  function render(rows) {
+    tbody.replaceChildren();
+    for (const r of rows) {
+      const tr = tbody.insertRow();
+      cell(tr, r.rank, "num rank");
+      const t = cell(tr, "", "title");
+      const a = document.createElement("a"); a.href = "/fi/wiki/" + wiki(r.title); a.textContent = r.title; t.append(a);
+      const e = document.createElement("a"); e.className = "wp"; e.href = "https://fi.wikipedia.org/wiki/" + wiki(r.title);
+      e.target = "_blank"; e.rel = "noopener"; e.textContent = "edit ↗"; t.append(e);
+      const s = cell(tr, "", "num", "Priority"); const b = document.createElement("b"); b.textContent = r.score; s.append(b);
+      cell(tr, r.discrepancy, "num", "Disagreement", `${r.facts} different facts, ${r.framing} framing`);
+      cell(tr, r.flags || "–", "num", "Outdated");
+      cell(tr, r.views == null ? "–" : n(r.views < 1000 ? r.views : Math.round(r.views / 100) * 100), "num", "Views/mo", x(r.readers ** 2));
+      cell(tr, n(r.langs), "num", "Languages", x(r.languages));
+      cell(tr, n(r.refs), "num", "Citations", x(r.sourcing));
+      const c = cell(tr, "", "chk", "Sources");
+      if (r.checked) {
+        const sp = document.createElement("span"); sp.className = "badge";
+        sp.textContent = r.factsChecked ? `✓ ${r.factsSettled}/${r.factsChecked}` : "✓ Checked";
+        sp.title = r.factsChecked ? `${r.factsSettled} of ${r.factsChecked} different facts settled by the cited sources` : "Bias check done; no different facts to verify";
+        c.append(sp);
+      } else c.textContent = "–";
+    }
+  }
+  fetch("data.json").then((r) => r.json()).then((d) => {
+    asof.textContent = `${n(d.total)} articles, ranked on ${d.generated}. Showing the top 100.`;
+    render(d.rows.slice(0, 100));
+    if (d.rows.length > 100) {
+      more.hidden = false;
+      const btn = more.querySelector("button"); btn.textContent = `Show all ${n(d.total)} articles`;
+      btn.onclick = () => { render(d.rows); more.hidden = true; asof.textContent = `${n(d.total)} articles, ranked on ${d.generated}.`; };
+    }
+  }).catch(() => { asof.textContent = "Couldn't load the ranking."; asof.className = "asof err"; });
+</script>
+</body>
+</html>

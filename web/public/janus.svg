@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .f{fill:#3d3a3b}.c{fill:none;stroke:#fff;stroke-width:.75;stroke-linecap:round;stroke-linejoin:round}
+    @media (prefers-color-scheme:dark){.f{fill:#eaecf0}.c{stroke:#101418}}
+  </style>
+  <!-- Janus: two old Greek heads back to back, laurelled and bearded. One half is drawn, the other is its mirror. -->
+  <defs>
+    <g id="h">
+      <!-- profile facing left: wavy hair, straight Greek brow-to-nose line, lips, full curly beard, neck, bust -->
+      <path class="f" d="M32 7C28.5 6.4 25.6 7 23.4 8.2 21 9.4 19.2 11.3 18.4 13.6 17.6 15.4 17.4 16.8 17.3 18.2
+        L11.2 30.2 13.8 31.2 13.2 32.6 14.6 33.2 13.4 34.4
+        C12 35.6 11.2 37.4 11.6 39.2 10.8 41 11.2 43 12.4 44.6 12.4 46.6 13.8 48.6 15.8 49.6 17.4 51.4 19.8 52.2 22.4 52
+        L22.8 55C19.6 56.2 17 58 16 60.2H32Z"/>
+      <!-- laurel wreath: leaves along the crown -->
+      <path class="f" d="M18.2 15.2c-2.8-.6-4.2-2.6-4.1-4.8 2.5.2 4 2 4.1 4.8Z
+        M20 12.2c-2.6-1.2-3.4-3.5-2.8-5.6 2.4.7 3.5 2.8 2.8 5.6Z
+        M23 9.6c-2.2-1.7-2.5-4.1-1.4-6 2.1 1.1 2.8 3.4 1.4 6Z
+        M26.6 8c-1.8-2.1-1.6-4.5-.2-6.2 1.9 1.4 2.2 3.8.2 6.2Z
+        M30.4 7.4c-1.2-2.4-.6-4.7 1-6 1.5 1.8 1.2 4.2-1 6Z"/>
+      <!-- cut lines -->
+      <path class="c" d="
+        M17.7 15.6Q24 10.6 32 10.4
+        M16.2 23.6q2.4-1.8 5.2-.8
+        M16.6 25.6q1.5-.7 2.9.2M16.8 26.1q1.2.5 2.6-.1
+        M18.6 18.4q2.2-.9 4.4-.3M18.6 20.4q2-.7 4-.2
+        M21.2 28q-.4 2.4.6 4.4
+        M13.8 34.2q2.4.4 3.6 2 1.4-1 3-.6
+        M14 38.2q1.6 1.3 3.2.1M13.4 41.8q1.7 1.3 3.4 0M18.6 40.2q1.6 1.1 3.2-.2
+        M14.4 45.4q1.7 1.3 3.5 0M19.8 44q1.6 1.2 3.3 0M17.6 48.6q1.6 1 3.2-.2
+        M24.4 13.2q1.4 1.6 3.4 1.4M26.2 17q1.6 1.4 3.6 1"/>
+    </g>
+  </defs>
+  <use href="#h"/>
+  <use href="#h" transform="matrix(-1 0 0 1 64 0)"/>
+  <path class="c" style="stroke-width:.55" d="M32 13.2V50.6"/>
+</svg>

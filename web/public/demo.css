@@ -1,0 +1,72 @@
+/* Demo site only: the pill that stands in for the toolbar button, and the page making room for the drawer. */
+@media (min-width: 1000px) {
+  html { transition: padding-right 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  html.xl-open { padding-right: min(440px, 100vw); }
+  html.xl-open .vector-sticky-header { right: min(440px, 100vw); width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { html { transition: none; } }
+
+#xl-pill {
+  position: fixed; right: 16px; top: 62px; z-index: 2147482000; display: flex; align-items: stretch;
+  font: 14px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", sans-serif;
+  color: #202122; background: #fff; border: 1px solid #c8ccd1; border-radius: 999px;
+  box-shadow: 0 6px 24px -10px rgba(32, 33, 34, 0.45);
+  transition: opacity 200ms, transform 200ms;
+}
+#xl-pill b { color: #3366cc; }
+/* the drawer covers this corner while open; its own × closes it */
+#xl-pill.open { opacity: 0; transform: translateX(12px); pointer-events: none; }
+#xl-pill button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#xl-pill .go { display: flex; align-items: center; gap: 8px; padding: 11px 16px 11px 16px; border-radius: 999px 0 0 999px; }
+#xl-pill .go:hover, #xl-pill .gear:hover { background: #f3f4f7; }
+#xl-pill .cnt { color: #54595d; font-variant-numeric: tabular-nums; }
+#xl-pill .cnt:empty { display: none; }
+#xl-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: #3366cc; }
+#xl-pill[data-state="facts"] .dot { background: #bf3c2c; }
+#xl-pill[data-state="framing"] .dot { background: #a66200; }
+#xl-pill[data-state="none"] .dot { background: #14866d; }
+#xl-pill[data-state="idle"] .dot { background: #a2a9b1; }
+#xl-pill[data-state="busy"] .dot { animation: xl-pulse 1s ease-in-out infinite alternate; }
+@keyframes xl-pulse { to { opacity: 0.25; } }
+#xl-pill .gear { padding: 0 12px 0 10px; border-left: 1px solid #dcdfe5; border-radius: 0 999px 999px 0; color: #54595d; font-size: 15px; }
+#xl-pill .set {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 280px; padding: 14px; background: #fff;
+  border: 1px solid #c8ccd1; border-radius: 10px; box-shadow: 0 10px 30px -12px rgba(32, 33, 34, 0.5);
+}
+#xl-pill .set[hidden] { display: none; }
+#xl-pill .set .h { font-weight: 600; margin-bottom: 8px; }
+#xl-pill .langs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; margin-bottom: 10px; }
+#xl-pill .langs label { display: flex; align-items: center; gap: 4px; }
+#xl-pill .ex { display: block; color: #54595d; margin-bottom: 12px; }
+#xl-pill .set button[type="submit"] { background: #3366cc; color: #fff; padding: 7px 14px; border-radius: 4px; font-weight: 600; }
+#xl-pill .set button[type="submit"]:hover { background: #2a4b8d; }
+@media print { #xl-pill { display: none; } }
+/* phones and tablets: Vector's header icons live in that top corner, so the pill floats at the bottom instead */
+@media (max-width: 999px) {
+  #xl-pill { top: auto; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: 12px; max-width: calc(100vw - 24px); }
+  #xl-pill .go { padding: 12px 14px; }
+  #xl-pill .set { top: auto; bottom: calc(100% + 8px); width: min(280px, calc(100vw - 24px)); }
+}
+
+/* Janus home chip, beside the Wikipedia logo (which still goes to Main_Page) */
+#xl-home {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; padding: 5px 12px 5px 8px; flex-shrink: 0;
+  font: 600 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", sans-serif;
+  color: #202122; background: #fff; border: 1px solid #c8ccd1; border-radius: 999px; text-decoration: none;
+}
+.vector-header:has(#xl-home) { grid-template-columns: auto minmax(0, 1fr); }
+.vector-header-start:has(#xl-home) { flex-shrink: 0; }
+#xl-home:hover { background: #f3f4f7; text-decoration: none; }
+#xl-home img { width: 22px; height: 22px; color-scheme: light; }  /* follow the Wikipedia page, not the OS */
+@media (max-width: 720px) { #xl-home { padding: 5px; margin-left: 6px; } #xl-home span { display: none; } }
+@media print { #xl-home { display: none; } }
+
+/* language switch for pages without Wikipedia's own language button (search results, special pages) */
+#xl-lang {
+  margin-left: 8px; padding: 5px 8px; flex-shrink: 0; cursor: pointer;
+  font: 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", sans-serif;
+  color: #202122; background: #fff; border: 1px solid #c8ccd1; border-radius: 999px; color-scheme: light;
+}
+#xl-lang:hover { background: #f3f4f7; }
+body:has(#p-lang-btn) #xl-lang { display: none; }
+@media print { #xl-lang { display: none; } }

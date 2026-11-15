@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Janus</title>
+<meta name="description" content="Read any Wikipedia article and see where its other language editions disagree: facts, framing and coverage.">
+<link rel="icon" href="/janus.svg" type="image/svg+xml">
+<style>
+  /* Wikipedia Main Page look, after wikiweb/src/lib/styles/wiki.css */
+  :root {
+    --color-base: #202122; --color-subtle: #54595d; --color-link: #36c; --color-link-visited: #6a60b0;
+    --border: #a2a9b1; --border-subtle: #c8ccd1; --border-muted: #eaecf0;
+    --bg: #fff; --bg-chrome: #f8f9fa; --bg-neutral: #eaecf0;
+    --green-bg: #f5fffa; --green-head: #cef2e0; --green-line: #a3bfb1;
+    --blue-bg: #f5faff; --blue-head: #cedff2; --blue-line: #a3b0bf;
+    --fact: #bf3c2c; --framing: #a66200; --cover: #36c; --on-link: #fff;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Linux Libertine", "Georgia", "Times", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-base: #eaecf0; --color-subtle: #a2a9b1; --color-link: #88a3e8; --color-link-visited: #b8a0df;
+      --border: #72777d; --border-subtle: #54595d; --border-muted: #303840;
+      --bg: #101418; --bg-chrome: #20262c; --bg-neutral: #303840;
+      --green-bg: #20262c; --green-head: #303840; --green-line: #54595d;
+      --blue-bg: #20262c; --blue-head: #303840; --blue-line: #54595d;
+      --fact: #fd7865; --framing: #f0bc5e; --cover: #88a3e8; --on-link: #101418;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--color-base); background: var(--bg); font: 16px/1.6 var(--font-sans); }
+  a { color: var(--color-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2 { font-family: var(--font-serif); font-weight: normal; line-height: 1.375; border-bottom: 1px solid var(--border); }
+
+  /* header */
+  .site-header { max-width: 1240px; margin: auto; min-height: 80px; padding: 14px 24px; display: flex; align-items: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--color-base); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 44px; height: 44px; }
+  .brand strong { font: normal 28px/1.1 var(--font-serif); letter-spacing: 2px; display: block; }
+  .brand small { display: block; font-size: 11px; line-height: 1.6; color: var(--color-subtle); }
+  .search { display: flex; flex: 1; max-width: 520px; margin-left: 12px; }
+  .search select, .search input, .search button { font: inherit; font-size: 14px; color: var(--color-base); }
+  .search select { border: 1px solid var(--border); border-right: 0; background: var(--bg-chrome); padding: 0 6px; border-radius: 2px 0 0 2px; }
+  .search input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--bg); padding: 7px 10px; }
+  .search input:focus { outline: 2px solid var(--color-link); outline-offset: -2px; }
+  .search button { border: 1px solid var(--border); border-left: 0; background: var(--bg-chrome); padding: 0 14px; font-weight: 700; cursor: pointer; border-radius: 0 2px 2px 0; }
+  .search button:hover { background: var(--bg-neutral); }
+  .hdr-links { margin-left: auto; font-size: 14px; display: flex; gap: 16px; }
+
+  /* page */
+  main { max-width: 1240px; margin: 0 auto; padding: 4px 24px 40px; }
+  .title-row h1 { font-size: 1.8em; margin: 0; padding-bottom: 3px; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; margin-bottom: 16px; }
+  .tabs a, .tabs span { display: inline-block; padding: 8px 0; }
+  .tabs .selected { color: var(--color-base); border-bottom: 2px solid var(--color-base); margin-bottom: -1px; }
+
+  .welcome { text-align: center; background: var(--bg-chrome); border: 1px solid var(--border-muted); padding: 20px; margin: 5px 0 20px; }
+  .welcome h2 { border: 0; margin: 0 0 5px; font-size: 1.7em; }
+  .welcome p { max-width: 42em; margin: 4px auto 0; color: var(--color-subtle); }
+  .welcome .btn { display: inline-block; margin-top: 14px; padding: 8px 18px; font-weight: 700; font-size: 15px; color: var(--on-link); background: var(--color-link); border-radius: 2px; }
+  .welcome .btn:hover { text-decoration: none; filter: brightness(1.1); }
+  .welcome form { margin: 16px auto 0; max-width: 520px; }
+
+
+  .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .portal { border: 1px solid var(--green-line); background: var(--green-bg); padding: 7px 12px; margin-bottom: 20px; }
+  .portal h2 { background: var(--green-head); border: 1px solid var(--green-line); margin: 0 0 12px; font: bold 18px/1.5 var(--font-sans); padding: 3px 8px; }
+  .portal.blue { background: var(--blue-bg); border-color: var(--blue-line); }
+  .portal.blue h2 { background: var(--blue-head); border-color: var(--blue-line); }
+  .portal p, .portal li { font-size: 15px; }
+  .portal ul, .portal ol { padding-left: 1.4em; margin: 0 0 10px; }
+  .portal li { margin-bottom: 6px; }
+  .portal h3 { font: normal 1.35em/1.3 var(--font-serif); margin: 0 0 6px; }
+  .subtle { color: var(--color-subtle); }
+  .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .lc { font: 600 11px/1 var(--font-sans); letter-spacing: 0.04em; color: var(--color-subtle); text-transform: uppercase; }
+  .tries { columns: 2; column-gap: 20px; }
+  .tries li { break-inside: avoid; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+  .more { font-size: 14px; }
+
+  footer { max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; font-size: 13px; color: var(--color-subtle); border-top: 1px solid var(--border-subtle); }
+  footer p { margin: 4px 0; }
+
+  @media (max-width: 860px) {
+    .site-header { flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+    .search { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+    .hdr-links { display: none; }
+    main, footer { padding-left: 16px; padding-right: 16px; }
+    .two-columns { grid-template-columns: 1fr; gap: 0 12px; }
+    .tries { columns: 1; }
+    .brand strong { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Janus main page"><img src="/janus.svg" alt="">
+    <span><strong>Janus</strong></span></a>
+  <form class="search" action="/go" method="get" role="search">
+    <select name="lang" aria-label="Edition">
+      <option value="en">en</option><option value="fi">fi</option><option value="sv">sv</option><option value="de">de</option>
+      <option value="fr">fr</option><option value="ru">ru</option><option value="es">es</option><option value="uk">uk</option>
+    </select>
+    <input name="q" type="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia" autofocus>
+    <button type="submit">Search</button>
+  </form>
+  <nav class="hdr-links"><a href="#how">How it works</a><a href="/atlas/">Atlas</a><a href="/priority/">Priority</a><a href="/en/wiki/Winter_War">Try it</a></nav>
+</header>
+
+<main>
+  <div class="title-row"><h1>Main Page</h1></div>
+  <div class="tabs"><span class="selected">Main Page</span><a href="#how">How it works</a><a href="/atlas/">Atlas</a><a href="/priority/">Priority</a></div>
+
+  <div class="welcome">
+    <h2>Welcome to Janus</h2>
+    <p>This is Wikipedia with one addition. Open an article and a panel on the right lists the places where other
+      language editions say something different. Each one links to the exact passage on Wikipedia, so you can check it yourself.</p>
+    <a class="btn" href="/en/wiki/Main_Page">Go to the Main Page →</a>
+  </div>
+
+  <div class="two-columns">
+    <div>
+      <section class="portal">
+        <h2>Featured article</h2>
+        <h3><a href="/en/wiki/Winter_War">Winter War</a></h3>
+        <p>The Soviet invasion of Finland in 1939–40. Line the editions up and 15 facts
+          don't match. The death toll varies, and the Russian edition doesn't even agree on the day the war ended.</p>
+        <p><a href="/en/wiki/Winter_War">Read in English</a> · <a href="/fi/wiki/Talvisota">Suomeksi</a> ·
+          <a href="/sv/wiki/Vinterkriget">På svenska</a> · <a href="/de/wiki/Winterkrieg">Auf Deutsch</a></p>
+      </section>
+
+      <section class="portal">
+        <h2>Did you know…</h2>
+        <ul>
+          <li>…that the <span class="lc">ru</span> edition ends the <a href="/en/wiki/Winter_War">Winter War</a> on
+            <span class="v">12 March 1940</span>, while <span class="lc">en</span> and <span class="lc">fi</span> say
+            <span class="v">13 March</span>?</li>
+          <li>…that the <span class="lc">en</span> edition counts <span class="v">460</span> Soviet aircraft in the first raid of the
+            <a href="/en/wiki/Continuation_War">Continuation War</a>, <span class="lc">fi</span> and <span class="lc">sv</span>
+            about <span class="v">500</span>, and <span class="lc">ru</span> <span class="v">263</span> bombers?</li>
+          <li>…that <a href="/en/wiki/Carl_Gustaf_Emil_Mannerheim">Mannerheim</a> became commander-in-chief on
+            <span class="v">13 January 1918</span> in <span class="lc">en</span>, <span class="v">16 January</span> in
+            <span class="lc">ru</span> and <span class="v">26 January</span> in <span class="lc">fi</span>?</li>
+          <li>…that Russia recognised Finnish independence on <span class="v">31 December 1917</span> according to
+            <span class="lc">fi</span>, but on <span class="v">4 January 1918</span> according to <span class="lc">sv</span>
+            (<a href="/fi/wiki/Suomen_sisällissota">Finnish Civil War</a>)?</li>
+          <li>…that <a href="/en/wiki/Åland_Islands">Åland</a> has <span class="v">30,654</span> people in <span class="lc">en</span>,
+            <span class="v">30,933</span> in <span class="lc">fi</span> and <span class="v">30,344</span> in <span class="lc">ru</span>?</li>
+        </ul>
+      </section>
+    </div>
+
+    <div>
+      <section class="portal blue">
+        <h2>Try an article</h2>
+        <ul class="tries">
+          <li><a href="/en/wiki/Winter_War">Winter War</a> <span class="subtle">· en</span></li>
+          <li><a href="/fi/wiki/Talvisota">Talvisota</a> <span class="subtle">· fi</span></li>
+          <li><a href="/en/wiki/Finnish_Civil_War">Finnish Civil War</a> <span class="subtle">· en</span></li>
+          <li><a href="/sv/wiki/Finska_inbördeskriget">Finska inbördeskriget</a> <span class="subtle">· sv</span></li>
+          <li><a href="/en/wiki/Continuation_War">Continuation War</a> <span class="subtle">· en</span></li>
+          <li><a href="/en/wiki/Carl_Gustaf_Emil_Mannerheim">Carl Gustaf Emil Mannerheim</a> <span class="subtle">· en</span></li>
+          <li><a href="/en/wiki/Åland_Islands">Åland Islands</a> <span class="subtle">· en</span></li>
+          <li><a href="/en/wiki/Battle_of_Tali-Ihantala">Battle of Tali-Ihantala</a> <span class="subtle">· en</span></li>
+        </ul>
+        <p class="more">These open instantly because they were compared in advance. Any other article works too (use the
+          search box). A new one takes about 20 seconds.</p>
+      </section>
+
+      <section class="portal blue" id="how">
+        <h2>How to read the page</h2>
+        <ul style="list-style:none;padding-left:0">
+          <li><span class="key" style="background:var(--fact)"></span>Facts: a different number, date or name for the same thing.</li>
+          <li><span class="key" style="background:var(--framing)"></span>Framing: the same event described in loaded or one-sided words.</li>
+          <li><span class="key" style="background:var(--cover)"></span>Coverage: what other editions have that this one doesn't, and the reverse.</li>
+        </ul>
+        <p>A dot in the margin means editions differ somewhere in that paragraph. Click it to jump to the card. On a card,
+          "Check the sources" reads the cited pages and says which edition they back, and "Same claim elsewhere" looks
+          for the claim in other articles and languages.</p>
+      </section>
+
+      <section class="portal blue">
+        <h2>Atlas</h2>
+        <p>Every paragraph compared so far, in every language, on one map built from the vectors in MariaDB Cloud. Next to it:
+          the disagreements as a graph of editions, a themes × editions grid, and a timeline of the database's history.</p>
+        <p class="more"><a href="/atlas/">Open the atlas →</a></p>
+      </section>
+
+      <section class="portal blue">
+        <h2>Built on MariaDB</h2>
+        <p>Every paragraph we compare goes into MariaDB with its embedding, in a <code>VECTOR</code> column with an HNSW
+          index. "Same claim elsewhere" is a single vector search over all of them, in every language. Findings sit in a
+          system-versioned table, which is how the History tab knows when a disagreement first appeared and when someone fixed it.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <p>The Janus browser extension, running on live Wikipedia pages so you don't have to install it. Article text from Wikipedia, available under
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Not affiliated with the Wikimedia Foundation.</p>
+  <p>It only points things out. Fixing them is up to Wikipedia's editors.</p>
+</footer>
+</body>
+</html>

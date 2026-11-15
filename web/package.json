@@ -1,0 +1,13 @@
+{
+  "name": "xlang-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "rm -rf public/ext && mkdir -p public/ext && cp ../extension/{shim,bridge,wp-link,content}.js ../extension/{page,drawer}.css ../extension/icon128.png public/ext/ && node atlas/build.mjs",
+    "dev": "npm run sync && wrangler dev",
+    "deploy": "npm run sync && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}

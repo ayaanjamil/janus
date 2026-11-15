@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Janus: compare Wikipedia language editions",
+  "short_name": "Janus",
+  "version": "0.1.1",
+  "description": "Shows where language editions of the Wikipedia article you are reading disagree: facts, framing and coverage, with links to each passage.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.wikipedia.org/*", "https://janus.ayaanjamil.com/*", "https://*.modal.run/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Janus: compare language editions" },
+  "options_page": "options.html",
+  "icons": { "128": "icon128.png", "48": "icon48.png", "16": "icon16.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.wikipedia.org/wiki/*"],
+      "js": ["bridge.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.wikipedia.org/wiki/*"],
+      "js": ["wp-link.js", "content.js"],
+      "css": ["page.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [{ "resources": ["drawer.css"], "matches": ["https://*.wikipedia.org/*"] }]
+}

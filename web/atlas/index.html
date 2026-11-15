@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Janus</title>
+<meta name="description" content="Every paragraph Janus has compared, in every language, mapped from the vectors in MariaDB Cloud, with the disagreements between editions and the database's history.">
+<link rel="icon" href="/janus.svg" type="image/svg+xml">
+<style>
+  /* Wikipedia article look, same tokens as the Main Page (public/index.html) */
+  :root {
+    --color-base: #202122; --color-subtle: #54595d; --color-link: #36c;
+    --border: #a2a9b1; --border-subtle: #c8ccd1; --border-muted: #eaecf0;
+    --bg: #fff; --bg-chrome: #f8f9fa; --bg-neutral: #eaecf0;
+    --fact: #bf3c2c; --framing: #a66200;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Lato", "Helvetica Neue", Arial, sans-serif;
+    --font-serif: "Linux Libertine", "Georgia", "Times", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-base: #eaecf0; --color-subtle: #a2a9b1; --color-link: #88a3e8;
+      --border: #72777d; --border-subtle: #54595d; --border-muted: #303840;
+      --bg: #101418; --bg-chrome: #20262c; --bg-neutral: #303840;
+      --fact: #fd7865; --framing: #f0bc5e;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--color-base); background: var(--bg); font: 16px/1.6 var(--font-sans); }
+  a { color: var(--color-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2 { font-family: var(--font-serif); font-weight: normal; line-height: 1.375; border-bottom: 1px solid var(--border); }
+  code { font-size: 0.88em; background: var(--bg-chrome); border: 1px solid var(--border-muted); border-radius: 2px; padding: 1px 4px; }
+
+  .site-header { max-width: 1240px; margin: auto; min-height: 80px; padding: 14px 24px; display: flex; align-items: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--color-base); }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 44px; height: 44px; }
+  .brand strong { font: normal 28px/1.1 var(--font-serif); letter-spacing: 2px; display: block; }
+  .brand small { display: block; font-size: 11px; line-height: 1.6; color: var(--color-subtle); }
+  .search { display: flex; flex: 1; max-width: 520px; margin-left: 12px; }
+  .search select, .search input, .search button { font: inherit; font-size: 14px; color: var(--color-base); }
+  .search select { border: 1px solid var(--border); border-right: 0; background: var(--bg-chrome); padding: 0 6px; border-radius: 2px 0 0 2px; }
+  .search input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--bg); padding: 7px 10px; }
+  .search input:focus { outline: 2px solid var(--color-link); outline-offset: -2px; }
+  .search button { border: 1px solid var(--border); border-left: 0; background: var(--bg-chrome); padding: 0 14px; font-weight: 700; cursor: pointer; border-radius: 0 2px 2px 0; }
+  .hdr-links { margin-left: auto; font-size: 14px; display: flex; gap: 16px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 4px 24px 40px; }
+  .title-row h1 { font-size: 1.8em; margin: 0; padding-bottom: 3px; }
+  .tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; margin-bottom: 6px; overflow-x: auto; }
+  .tabs a, .tabs button { display: inline-block; padding: 8px 0; white-space: nowrap; }
+  .tabs button { font: inherit; color: var(--color-link); background: none; border: 0; cursor: pointer; }
+  .tabs .selected { color: var(--color-base); border-bottom: 2px solid var(--color-base); margin-bottom: -1px; }
+  .tagline { font-size: 13px; color: var(--color-subtle); margin: 0 0 14px; }
+
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 0 28px; }
+  .content p, .content li { font-size: 15.5px; }
+  .content h2 { font-size: 1.5em; margin: 26px 0 8px; }
+  .content h3 { font-size: 1.05em; margin: 18px 0 4px; }
+  .content ul { padding-left: 1.4em; }
+
+  /* the window */
+  figure.win { margin: 6px 0 4px; border: 1px solid var(--border-subtle); background: var(--bg-chrome); padding: 3px; }
+  .win .bar { display: flex; align-items: center; gap: 10px; padding: 4px 6px 6px; font-size: 13px; color: var(--color-subtle); }
+  .win .bar b { color: var(--color-base); font-weight: 600; }
+  .win .bar .live { display: inline-flex; align-items: center; gap: 6px; }
+  .win .bar .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .win .bar .live.on i { background: #14866d; }
+  .win .bar a { margin-left: auto; }
+  .win iframe { display: block; width: 100%; height: min(680px, 78vh); min-height: 420px; border: 1px solid var(--border-subtle); background: var(--bg); }
+  .win figcaption { font-size: 13.5px; line-height: 1.45; padding: 6px 4px 3px; color: var(--color-base); }
+
+  .show { font: inherit; font-size: 14px; color: var(--color-link); background: var(--bg-chrome); border: 1px solid var(--border-subtle); border-radius: 2px; padding: 2px 10px; cursor: pointer; margin-left: 4px; }
+  .show:hover { background: var(--bg-neutral); }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+  /* infobox */
+  .infobox { border: 1px solid var(--border-subtle); background: var(--bg-chrome); padding: 4px 8px 10px; font-size: 14px; line-height: 1.45; align-self: start; position: sticky; top: 12px; }
+  .infobox .cap { font: 600 15px/1.4 var(--font-sans); text-align: center; padding: 6px 0 8px; }
+  .infobox .hd { background: var(--bg-neutral); text-align: center; font-weight: 600; padding: 2px 4px; margin: 8px 0 4px; }
+  .infobox table { width: 100%; border-collapse: collapse; }
+  .infobox th { text-align: left; font-weight: 600; padding: 3px 6px 3px 0; vertical-align: top; width: 52%; }
+  .infobox td { padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .infobox .th-row { cursor: pointer; }
+  .infobox .th-row:hover th { color: var(--color-link); }
+  .infobox .th-row[aria-current="true"] th { color: var(--color-link); }
+  .infobox .th-row th { font-weight: normal; text-transform: capitalize; }
+  .infobox .th-row.all th { text-transform: none; }
+  .infobox .note { font-size: 12px; color: var(--color-subtle); margin-top: 8px; }
+
+  footer { max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; font-size: 13px; color: var(--color-subtle); border-top: 1px solid var(--border-subtle); }
+  footer p { margin: 4px 0; }
+
+  @media (max-width: 960px) {
+    .body { grid-template-columns: 1fr; }
+    .infobox { position: static; margin: 24px 0 12px; }
+  }
+  @media (max-width: 860px) {
+    .site-header { flex-wrap: wrap; gap: 12px; padding: 12px 16px; }
+    .search { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+    .hdr-links { display: none; }
+    main, footer { padding-left: 16px; padding-right: 16px; }
+    .brand strong { font-size: 24px; }
+    .win .bar { flex-wrap: wrap; row-gap: 2px; }
+    .win .bar b { white-space: nowrap; }
+    .win .bar .live span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+    .win .bar a { white-space: nowrap; }
+    .win iframe { height: 70vh; min-height: 380px; }
+    figure.win { margin-left: -8px; margin-right: -8px; }
+  }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Janus main page"><img src="/janus.svg" alt="">
+    <span><strong>Janus</strong></span></a>
+  <form class="search" action="/go" method="get" role="search">
+    <select name="lang" aria-label="Edition">
+      <option value="en">en</option><option value="fi">fi</option><option value="sv">sv</option><option value="de">de</option>
+      <option value="fr">fr</option><option value="ru">ru</option><option value="es">es</option><option value="uk">uk</option>
+    </select>
+    <input name="q" type="search" placeholder="Search Wikipedia" aria-label="Search Wikipedia">
+    <button type="submit">Search</button>
+  </form>
+  <nav class="hdr-links"><a href="/">Main Page</a><a href="/atlas/" aria-current="page">Atlas</a><a href="/priority/">Priority</a><a href="/en/wiki/Winter_War">Try it</a></nav>
+</header>
+
+<main>
+  <div class="title-row"><h1>Atlas</h1></div>
+  <div class="tabs" role="tablist">
+    <button class="selected" data-v="vectors" role="tab">Vectors</button>
+    <button data-v="disagree" data-m="graph" role="tab">Disagreements</button>
+    <button data-v="disagree" data-m="grid" role="tab">Themes × editions</button>
+    <button data-v="time" role="tab">Time</button>
+    <a href="app" target="_blank" rel="noopener">Full screen ↗</a>
+  </div>
+  <p class="tagline">From Janus, live from MariaDB Cloud</p>
+
+  <div class="body">
+    <div class="content">
+      <p>The <b>atlas</b> shows everything Janus has compared so far. Each paragraph from each language edition is stored in
+        MariaDB Cloud with its embedding, and the map places them so that the same claim lands in the same spot, whatever the
+        language. The lines on it are the places where editions disagree.</p>
+
+      <figure class="win">
+        <div class="bar"><b>Janus atlas</b><span class="live" id="live"><i></i><span>connecting to MariaDB Cloud…</span></span>
+          <a href="app" target="_blank" rel="noopener">Open full screen ↗</a></div>
+        <iframe id="atlas" src="app#vectors" title="Janus atlas" loading="eager"></iframe>
+        <figcaption>Live view of the database. Drag to pan, scroll to zoom, click a dot to read the paragraph and its nearest
+          paragraphs in other languages. The tabs above and the buttons below switch what the window shows.</figcaption>
+      </figure>
+
+      <h2 id="vectors">Vectors</h2>
+      <p>Every dot is a row in <code>xl_para</code>: one paragraph with a 1024-dimension bge-m3 vector, coloured by language.
+        The 2D map comes from UMAP over all the vectors, and paragraphs added later are placed next to their nearest neighbours
+        by a MariaDB vector search. A ring means the paragraph arrived in the last 30 minutes.
+        <button class="show" data-v="vectors">Show the map</button></p>
+      <p>Click a paragraph and the atlas lists its closest paragraphs in other languages. That's the same query as
+        <code>ORDER BY VEC_DISTANCE_COSINE(emb, ?)</code>, and the same one behind "Same claim elsewhere" on an article.</p>
+
+      <h2 id="disagreements">Disagreements</h2>
+      <p>Findings live in <code>xl_finding</code>. There are two kinds:</p>
+      <ul>
+        <li><span class="key" style="background:var(--fact)"></span><b>Fact</b>: a different number, date or name for the same thing.</li>
+        <li><span class="key" style="background:var(--framing)"></span><b>Framing</b>: the same event in loaded or one-sided words.</li>
+      </ul>
+      <h3>Graph</h3>
+      <p>The large nodes are language editions, sized by how many findings involve them. Each small node is one finding, tied to
+        the editions that disagree. Editions that clash often get pulled together.
+        <button class="show" data-v="disagree" data-m="graph">Show the graph</button></p>
+      <h3>Themes × editions</h3>
+      <p>The grid has one row per theme and one column per pair of editions. Each cell counts the findings between those two
+        editions, so you can see which editions argue about what. Click a row to open that theme's articles, or a cell to list its findings.
+        <button class="show" data-v="disagree" data-m="grid">Show the grid</button></p>
+
+      <h2 id="time">Time</h2>
+      <p>The tables are system-versioned, so MariaDB keeps every earlier version of every row. When a Wikipedia edit changes a
+        paragraph, the old row is closed rather than deleted. Drag across the timeline to see the database as it stood at that
+        moment, as if running <code>FOR SYSTEM_TIME AS OF</code>: how many paragraphs and findings it held, when each finding
+        appeared, and which ones an edit resolved.
+        <button class="show" data-v="time">Show the timeline</button></p>
+    </div>
+
+    <aside class="infobox" aria-label="Atlas at a glance">
+      <div class="cap">Atlas</div>
+      <div class="hd">In the database</div>
+      <table id="facts"><tr><td colspan="2" class="note">Loading…</td></tr></table>
+      <div class="hd">Themes</div>
+      <table id="themes"><tr><td colspan="2" class="note">Loading…</td></tr></table>
+      <p class="note">Click a theme to narrow the window to its articles. Counts are articles · findings.</p>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  <p>Article text from Wikipedia, available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+    Not affiliated with the Wikimedia Foundation.</p>
+  <p>Data: MariaDB Cloud (<code>xl_para</code>, <code>xl_finding</code>, <code>xl_theme</code>), read live through this site.</p>
+</footer>
+
+<script>
+const frame = document.getElementById("atlas");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let theme = "";
+function send(msg) { frame.contentWindow.postMessage({ xlShow: msg }, location.origin); }
+function select(v, m) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("selected", b.dataset.v === v && (!m || b.dataset.m === m)));
+}
+document.querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => {
+  const v = b.dataset.v, m = b.dataset.m;
+  send({ view: v, mode: m }); select(v, m);
+  if (b.classList.contains("show")) frame.scrollIntoView({ behavior: "smooth", block: "center" });
+}));
+addEventListener("message", e => {
+  if (e.origin !== location.origin) return;
+  if (typeof e.data?.xlAtlasLoading === "string" && !document.getElementById("live").classList.contains("on")) {
+    document.getElementById("live").lastElementChild.textContent = e.data.xlAtlasLoading; return;
+  }
+  if (!e.data?.xlAtlas) return;
+  const s = e.data.xlAtlas, n = x => Number(x || 0).toLocaleString();
+  document.getElementById("live").className = "live on";
+  document.getElementById("live").lastElementChild.textContent = "live · MariaDB Cloud";
+  document.getElementById("facts").innerHTML = [
+    ["Paragraph vectors", n(s.vectors)], ["Languages", n(s.langs)], ["Articles", n(s.articles)],
+    ["Open findings", `${n(s.findings)} <span style="color:var(--color-subtle)">(${n(s.facts)} fact)</span>`],
+    ["Model verdicts", n(s.verdicts)]].map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("");
+  const rows = [["", s.articles, s.findings, "All themes"]].concat(s.themes.map(([t, a, f]) => [t, a, f, t]));
+  const tb = document.getElementById("themes");
+  tb.innerHTML = rows.map(([t, a, f, label]) => `<tr class="th-row${t ? "" : " all"}" data-t="${esc(t)}" aria-current="${t === theme}" tabindex="0">
+    <th>${esc(label)}</th><td>${n(a)} · ${n(f)}</td></tr>`).join("");
+  tb.querySelectorAll(".th-row").forEach(r => {
+    const go = () => { theme = r.dataset.t; send({ theme }); tb.querySelectorAll(".th-row").forEach(x => x.setAttribute("aria-current", x === r)); };
+    r.onclick = go; r.onkeydown = e => { if (e.key === "Enter") go(); };
+  });
+});
+</script>
+</body>
+</html>
