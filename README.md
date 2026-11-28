@@ -10,6 +10,23 @@ Good pages to start with are [Winter War](https://janus.ayaanjamil.com/en/wiki/W
 [Atlas](https://janus.ayaanjamil.com/atlas/), a live view of the database, and
 [Priority](https://janus.ayaanjamil.com/priority/), a list of Finnish articles that need corrections.
 
+## Install the extension
+The extension works in Chrome and other Chromium browsers (Edge, Brave, Arc). It uses the hosted backend, so you don't
+need to set anything up.
+
+1. Download this repo: **Code → Download ZIP** at the top of this page, then unzip it. You can also
+   `git clone https://github.com/ayaanjamil/janus`.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the `extension` folder inside the download.
+4. Pin Janus from the puzzle-piece menu so its button stays in the toolbar.
+5. Open a Wikipedia article, for example [Winter War](https://en.wikipedia.org/wiki/Winter_War). Janus starts
+   comparing on its own. The badge on the toolbar button shows how many discrepancies it found, and clicking the button
+   opens the panel.
+
+The first comparison of an article takes up to about 20 seconds. After that it comes from MariaDB and takes under a
+second. Under **Options** (right-click the toolbar button) you can pick which language editions are always compared,
+how many extra editions to add, and whether checks start automatically.
+
 ## What it does
 Open a Wikipedia article and Janus reads the other language editions alongside it (always en/fi/sv, plus the 3 editions
 with the most references). It lines up the matching paragraphs and puts a dot beside every paragraph where the editions
@@ -61,8 +78,8 @@ The project started out as "xlang lens", which is why the Python package is `xl`
 apps are `xlang-*`.
 
 ## Run it yourself
-Extension: in Chrome, go to `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick `extension/`.
-It talks to the hosted backend unless you point it somewhere else under Options.
+Extension: see [Install the extension](#install-the-extension). To use your own backend instead of the hosted one,
+set **Backend URL** under Options.
 
 Website (needs Node, plus a Cloudflare account to deploy):
 ```
